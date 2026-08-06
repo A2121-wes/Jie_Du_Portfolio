@@ -824,23 +824,143 @@ runBoot();
 /* ── "run timeline" jumps to the first entry ───────────────── */
 document.querySelector("[data-scroll-next]").addEventListener("click", (e) => {
   e.preventDefault();
-  const first = document.querySelector(".entry");
-  if (first) scroller.scrollTo({ top: first.offsetTop, behavior: "smooth" });
+  jumpTo(document.querySelector(".entry"));
 });
 
-/* keyboard paging */
-document.addEventListener("keydown", (e) => {
-  if (!backdrop.hidden || currentView === "projects") return;
+/* ── One gesture = one pane ────────────────────────────────────
+   CSS snapping alone is not enough. The browser only chooses a snap target
+   once a scroll gesture's momentum has died, so a trackpad fling or a phone
+   swipe coasts through three or four panes before settling — the "flies past
+   everything" feel. `scroll-snap-stop: always` closes that for discrete wheel
+   notches but not for continuous inertia.
+
+   So wheel and touch are taken over here: one gesture is turned into exactly
+   one smooth jump to the neighbouring section, and everything that arrives
+   while that jump is in flight (the whole inertia tail) is swallowed. Nothing
+   else changes — the spine, the reveal observer, updateActive() and the scene
+   canvas all still run off the resulting scroll events exactly as before.
+
+   This is the reason .scroller must not carry `scroll-behavior: smooth`:
+   smoothness is scrollTo()'s job, and the CSS version breaks snapping. */
+const SNAP_MS     = 520;  // ms the jump itself takes
+const SNAP_SETTLE = 110;  // ms of gesture silence required after it, to eat inertia
+const SNAP_MAX    = 1600; // ms hard ceiling, in case a jump never lands
+
+let snapLock = false;
+let snapSettleTimer = null;
+let snapReleaseTimer = null;
+let snapRAF = null;
+
+// paging is off wherever it would fight something else for the gesture
+const pagerOff = () => currentView === "projects" || !backdrop.hidden;
+
+function currentPane() {
   const all = sections();
-  const cur = all.findIndex((s) => s.offsetTop > scroller.scrollTop - 10);
-  if (e.key === "PageDown" && all[cur + 1]) {
-    e.preventDefault();
-    scroller.scrollTo({ top: all[cur + 1].offsetTop, behavior: "smooth" });
-  }
-  if (e.key === "PageUp" && all[cur - 1]) {
-    e.preventDefault();
-    scroller.scrollTo({ top: all[cur - 1].offsetTop, behavior: "smooth" });
-  }
+  let best = 0;
+  let bestDist = Infinity;
+  all.forEach((s, i) => {
+    const d = Math.abs(s.offsetTop - scroller.scrollTop);
+    if (d < bestDist) { bestDist = d; best = i; }
+  });
+  return { all, index: best };
+}
+
+function releaseSnap() {
+  snapLock = false;
+  cancelAnimationFrame(snapRAF);
+  snapRAF = null;
+  // never leave the scroller un-snapped, even if the ceiling fired mid-jump
+  scroller.style.scrollSnapType = "";
+  clearTimeout(snapSettleTimer);
+  clearTimeout(snapReleaseTimer);
+  snapSettleTimer = snapReleaseTimer = null;
+}
+
+// the jump is over once the scroller has been quiet for SNAP_SETTLE ms; the
+// inertia tail keeps re-arming this, which is exactly what we want — the lock
+// outlives the gesture rather than the animation
+function armSnapRelease() {
+  clearTimeout(snapSettleTimer);
+  snapSettleTimer = setTimeout(releaseSnap, SNAP_SETTLE);
+}
+
+/* The one way the timeline is scrolled programmatically.
+
+   ⚠️ This does NOT use scrollTo({ behavior: "smooth" }). On a container with
+   `scroll-snap-type: y mandatory` the browser re-snaps to the nearest snap
+   point while the smooth animation is still running, so the scroller is
+   dragged straight back to where it started and the jump silently never
+   happens — the same trap the CSS `scroll-behavior: smooth` warning describes.
+   Instead snapping is switched off for the duration, the offset is eased by
+   hand, and snapping is restored on the exact pane boundary we land on. */
+function jumpTo(pane) {
+  if (!pane) return false;
+  const from = scroller.scrollTop;
+  const to = pane.offsetTop;
+  if (Math.abs(to - from) < 1) return false;
+
+  snapLock = true;
+  cancelAnimationFrame(snapRAF);
+  clearTimeout(snapReleaseTimer);
+  snapReleaseTimer = setTimeout(releaseSnap, SNAP_MAX);
+
+  const land = () => {
+    scroller.scrollTop = to;
+    scroller.style.scrollSnapType = "";   // back to the stylesheet's mandatory
+    armSnapRelease();                     // hold the lock through the inertia tail
+  };
+
+  // rAF is frozen in a background tab, which would strand the jump half-done
+  // with snapping switched off, so those land immediately
+  if (reduceMotion || document.hidden) { land(); return true; }
+
+  scroller.style.scrollSnapType = "none";
+  const t0 = performance.now();
+  const step = (now) => {
+    const p = Math.min(1, (now - t0) / SNAP_MS);
+    const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;  // easeInOutCubic
+    scroller.scrollTop = from + (to - from) * e;
+    if (p < 1) snapRAF = requestAnimationFrame(step);
+    else land();
+  };
+  snapRAF = requestAnimationFrame(step);
+  return true;
+}
+
+function pageBy(dir) {
+  if (snapLock) return false;
+  const { all, index } = currentPane();
+  return jumpTo(all[index + dir]);
+}
+
+// every scroll event during a jump pushes the settle timer out, so the lock
+// only lifts once the page has actually come to rest on the new pane
+scroller.addEventListener("scroll", () => { if (snapLock) armSnapRelease(); }, { passive: true });
+
+scroller.addEventListener("wheel", (e) => {
+  if (pagerOff()) return;
+  if (e.ctrlKey) return;                     // pinch-zoom belongs to the browser
+  e.preventDefault();                        // JS owns vertical motion here
+  if (Math.abs(e.deltaY) < 4) return;        // trackpad jitter
+  if (snapLock) { armSnapRelease(); return; }// swallow the inertia tail
+  pageBy(e.deltaY > 0 ? 1 : -1);
+}, { passive: false });
+
+// Touch is deliberately left to the browser: `scroll-snap-stop: always` already
+// forces a swipe to stop on the next pane, and swallowing touchmove here would
+// trap any card that overflows its pane on a small screen.
+
+/* keyboard paging — same one-pane-per-press rule */
+document.addEventListener("keydown", (e) => {
+  // the boot skip handler and the cards' own Enter/Space both run first and
+  // preventDefault; never page on the same press that they consumed
+  if (pagerOff() || !bootDone || e.defaultPrevented) return;
+  const dir = { PageDown: 1, ArrowDown: 1, " ": 1, PageUp: -1, ArrowUp: -1 }[e.key];
+  if (!dir) return;
+  // Space belongs to whatever is focused if that thing is activatable
+  if (e.key === " " && e.target.closest("a, button, [role='button'], input, textarea")) return;
+  e.preventDefault();
+  pageBy(dir);
 });
 
 /* ══════════════════════════════════════════════════════════════

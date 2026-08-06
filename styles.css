@@ -173,6 +173,11 @@ body::before {
   overflow-y: scroll;
   overflow-x: hidden;
   scroll-snap-type: y mandatory;
+  /* ⚠️ Never add `scroll-behavior: smooth` here. Combined with mandatory
+     snapping the browser re-snaps mid-animation and drags you back to the
+     first pane — scrolling past the intro becomes impossible. Smooth motion
+     comes from scroller.scrollTo({ behavior: "smooth" }) in script.js. */
+  overscroll-behavior-y: contain;
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -185,6 +190,11 @@ body::before {
   z-index: 2;
   height: 100vh;
   scroll-snap-align: start;
+  /* Every pane is a hard stop: a single wheel notch can never carry the page
+     past a section into the one after it. Continuous trackpad/touch inertia
+     ignores this — that case is handled by the gesture pager in script.js.
+     Still no `scroll-behavior: smooth` on .scroller; see the warning there. */
+  scroll-snap-stop: always;
   display: flex;
   align-items: center;
   padding: var(--top-h) clamp(16px, 2.2vw, 38px) var(--status-h);

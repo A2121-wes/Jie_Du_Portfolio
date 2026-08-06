@@ -59,9 +59,31 @@ while the user is looking at it. That was a real bug, twice.
 
 This was a real bug. `scroll-behavior: smooth` on the same element as
 `scroll-snap-type: y mandatory` makes the browser re-snap mid-animation and drag you back to
-the first section — scrolling past the intro became impossible. Smooth scrolling comes from
-JS `scroller.scrollTo({ behavior: "smooth" })` only. `scroll-snap-stop: always` was also
-removed for the same class of trapping.
+the first section — scrolling past the intro became impossible.
+
+**`scrollTo({ behavior: "smooth" })` on `.scroller` fails for the same reason** — measured, in
+Chrome: mandatory snapping cancels the animation every frame and the scroller never leaves its
+starting offset, so the jump silently does nothing. All programmatic scrolling therefore goes
+through `jumpTo(pane)` in `script.js`, which turns snapping off, eases `scrollTop` by hand over
+`SNAP_MS`, and restores snapping on the pane boundary it lands on. Do not "simplify" it back
+into a `scrollTo`.
+
+`scroll-snap-stop: always` **is** on `.snap` — it is what stops a single wheel notch from
+carrying the page past a pane, and what gives touch one-swipe-one-pane for free.
+
+### The gesture pager
+
+Snapping alone still lets a trackpad fling coast through several panes, because the browser
+only picks a snap target once momentum dies. So `.scroller` takes over `wheel`
+(`passive: false`): one gesture is one `jumpTo`, and `snapLock` swallows the entire inertia
+tail until the scroller has been quiet for `SNAP_SETTLE`. Keys (PageUp/Down, arrows, Space)
+page through the same path, one pane per press.
+
+The pager is off — and never calls `preventDefault` — whenever `currentView === "projects"` or
+the modal is open, so neither loses its own scrolling. Touch is deliberately left to the
+browser: intercepting `touchmove` would trap any card that overflows its pane on a phone.
+`jumpTo` also lands instantly when the tab is hidden, since rAF is frozen there and a stranded
+tween would leave the scroller un-snapped.
 
 ### ⚠️ Keep `.modal-backdrop[hidden] { display: none; }`
 
