@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>jie_du.js — Portfolio</title>
+<meta name="description" content="Jie Du — Electrical Engineering student, embedded systems and FPGA researcher." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⌨️</text></svg>" />
+</head>
+<!-- data-view is set here, not left to JS, so the fixed full-screen projects
+     view is hidden on the very first paint instead of flashing over the boot
+     screen until script.js runs. applyView() takes it from here. -->
+<body data-view="timeline">
+
+<!-- per-section background scene; one canvas for the whole page, the active
+     section's scene is the only thing drawn (see SCENES in script.js) -->
+<canvas class="scene" id="scene" aria-hidden="true"></canvas>
+
+<!-- drifting code symbols -->
+<div class="particles" id="particles" aria-hidden="true"></div>
+
+<!-- ── minimal top header ───────────────────────────────────── -->
+<!-- the two tabs are VS Code editor tabs and double as the router: which one
+     carries .is-active follows body[data-view] (see applyView in script.js) -->
+<header class="topbar">
+  <h1 class="brand"><span class="c">//&nbsp;</span>timeline<span class="op">()</span></h1>
+
+  <nav class="tabstrip" aria-label="Views">
+    <button class="etab etab-back" id="tabTimeline" type="button">
+      <span class="etab-icon">←</span>timeline
+    </button>
+    <button class="etab etab-projects" id="tabProjects" type="button">
+      <span class="etab-icon">▸</span>projects<span class="op">/</span>
+    </button>
+  </nav>
+
+  <div class="topbar-right">
+    <span class="clearance">● DoD SECRET</span>
+  </div>
+</header>
+
+<!-- ── snap scroller — the timeline view ────────────────────── -->
+<!-- .view-timeline is never display:none'd when the projects view is up: it
+     stays laid out (visibility+opacity only) so scrollTop survives the trip
+     and comes back exactly where you left it -->
+<main class="scroller view view-timeline" id="scroller">
+  <div class="track" id="track">
+
+    <!-- neon fiber-optic spine: dim track, then four stacked strokes that
+         reveal together, plus light packets clipped to the revealed region -->
+    <svg class="spine" id="spine" aria-hidden="true">
+      <defs>
+        <clipPath id="spineReveal">
+          <rect id="spineRevealRect" x="0" y="0" width="100%" height="0" />
+        </clipPath>
+      </defs>
+
+      <g id="spineConnectors"></g>
+
+      <path id="spineBase" class="spine-base" fill="none" />
+      <path id="spineGlow" class="spine-glow" fill="none" />
+      <path id="spineLit"  class="spine-lit"  fill="none" />
+      <path id="spineCore" class="spine-core" fill="none" />
+
+      <g clip-path="url(#spineReveal)">
+        <path id="spinePulse" class="spine-pulse" fill="none" />
+      </g>
+
+      <g id="spineNodes"></g>
+    </svg>
+
+    <!-- ── intro: cold boot ───────────────────────────────── -->
+    <section class="snap intro" id="sec-intro" data-label="intro">
+      <div class="boot">
+        <div class="boot-log" id="bootLog" aria-live="polite"></div>
+
+        <div class="boot-card" id="bootCard">
+          <h2 class="boot-name">Jie Du</h2>
+          <p class="boot-one">Electrical engineering @ Purdue ECE · embedded firmware, FPGA accelerators, and signals.</p>
+          <div class="boot-actions">
+            <a class="btn" href="#" data-scroll-next>▶ run timeline</a>
+            <a class="btn btn-ghost" href="mailto:realdu.jie@gmail.com">✉ realdu.jie@gmail.com</a>
+            <a class="btn btn-ghost" href="https://linkedin.com/in/jie-du-30722b277" target="_blank" rel="noopener">in/ jie-du</a>
+          </div>
+          <div class="scroll-hint"><span>scroll</span><span class="chev">⌄</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- timeline entries injected here -->
+    <div id="entries"></div>
+
+    <!-- ── skills ─────────────────────────────────────────── -->
+    <!-- these two continue the zig-zag past the last entry: the wave keeps its
+         two-pane period, so skills lands opposite a left-half spine and
+         contact opposite a right-half one -->
+    <section class="snap pane left" id="sec-skills" data-theme="data" data-label="skills.json">
+      <div class="pane-bg" aria-hidden="true"><div class="hud">◉ index complete</div></div>
+      <div class="pane-inner">
+        <div class="card card-static">
+          <div class="card-bar">
+            <span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span>
+            <span class="card-file">skills.json</span>
+            <span class="card-lang">json</span>
+          </div>
+          <div class="card-body scroll-y" id="skillsBody"></div>
+          <div class="card-fx" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── contact ────────────────────────────────────────── -->
+    <section class="snap pane right" id="sec-contact" data-theme="term" data-label="contact.sh">
+      <div class="pane-bg" aria-hidden="true"><div class="hud">◉ session open</div></div>
+      <div class="pane-inner">
+        <div class="card card-static">
+          <div class="card-bar">
+            <span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span>
+            <span class="card-file">contact.sh</span>
+            <span class="card-lang">bash</span>
+          </div>
+          <div class="card-body term">
+            <p><span class="prompt">jie@katy:~$</span> whoami</p>
+            <p class="out">Jie Du — Electrical Engineering @ Purdue · U.S. Army Reserve 25U</p>
+            <p><span class="prompt">jie@katy:~$</span> cat contact.txt</p>
+            <p class="out"><a href="mailto:realdu.jie@gmail.com">realdu.jie@gmail.com</a></p>
+            <p class="out"><a href="tel:+13465017716">(346) 501-7716</a></p>
+            <p class="out"><a href="https://linkedin.com/in/jie-du-30722b277" target="_blank" rel="noopener">linkedin.com/in/jie-du-30722b277</a></p>
+            <p class="out">Katy, Texas, United States · Active DoD Secret Security Clearance</p>
+            <p><span class="prompt">jie@katy:~$</span> cat top_skills.txt</p>
+            <p class="out">C (Programming Language) · C++ · Active DoD Secret Clearance</p>
+            <p><span class="prompt">jie@katy:~$</span> <span class="cursor"></span></p>
+          </div>
+          <div class="card-fx" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── projects call-to-action ────────────────────────── -->
+    <!-- Last pane, so it continues the zig-zag: the wave's two-pane period puts
+         the spine in the right half here, which is why this card is .left.
+         Counts in the body are filled in from PROJECTS by script.js. -->
+    <section class="snap pane left" id="sec-projects" data-theme="projects" data-label="projects/">
+      <div class="pane-bg" aria-hidden="true"><div class="hud">◉ index ready</div></div>
+      <div class="pane-inner">
+        <div class="card card-static">
+          <div class="card-bar">
+            <span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span>
+            <span class="card-file">cd_projects.sh</span>
+            <span class="card-lang">bash</span>
+          </div>
+          <div class="card-body term">
+            <p><span class="prompt">jie@katy:~$</span> cd projects/</p>
+            <p><span class="prompt">jie@katy:~/projects$</span> ls -la</p>
+            <p class="out" id="ctaListing">…</p>
+            <p class="out">The build log: RTL, firmware, apps — plus what is running right now and what is scheduled next.</p>
+            <div class="cta-actions">
+              <button class="btn btn-open" type="button" data-open-projects>open projects <span class="arr">→</span></button>
+            </div>
+            <p><span class="prompt">jie@katy:~/projects$</span> <span class="cursor"></span></p>
+          </div>
+          <div class="card-fx" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<!-- ── projects view ────────────────────────────────────────── -->
+<!-- Sibling of the timeline, not a separate document: one deploy, and the
+     crossfade is just two .view elements swapping opacity. Groups and cards
+     are injected into #projectGroups from PROJECTS in script.js. -->
+<section class="view view-projects" id="viewProjects" aria-label="Projects">
+  <div class="projects-scroll" id="projectsScroll">
+    <div class="projects-inner">
+
+      <header class="proj-head">
+        <div class="proj-path"><span class="c">//</span> ~/jie_du/<span class="fn">projects</span></div>
+        <h2 class="proj-title">projects<span class="op">/</span></h2>
+        <p class="proj-sub">Hardware, firmware, and software — grouped by what they are, and by whether they are done, running, or scheduled.</p>
+        <div class="proj-legend" id="projLegend"></div>
+      </header>
+
+      <div id="featuredMount"></div>
+      <div id="projectGroups"></div>
+
+      <footer class="proj-foot">
+        <span class="prompt">jie@katy:~/projects$</span>
+        <button class="proj-back" type="button" data-close-projects>cd ..</button>
+        <span class="cursor"></span>
+      </footer>
+
+    </div>
+  </div>
+</section>
+
+<!-- ── VS Code status bar ───────────────────────────────────── -->
+<div class="statusbar">
+  <span class="sb-group">
+    <span class="sb-item sb-name">⎇ jie_du.js</span>
+    <span class="sb-item sb-section" id="sbSection">intro</span>
+  </span>
+  <span class="sb-group">
+    <span class="sb-item sb-progress" id="sbProgress">0%</span>
+    <span class="sb-item">UTF-8</span>
+    <span class="sb-item sb-caret">Jie Du <span class="cursor cursor-sm"></span></span>
+  </span>
+</div>
+
+<!-- hover preview -->
+<div class="hover-card" id="hoverCard" role="tooltip" aria-hidden="true"></div>
+
+<!-- detail modal -->
+<div class="modal-backdrop" id="modalBackdrop" hidden>
+  <div class="window modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="window-bar">
+      <span class="dot dot-red" id="modalClose" role="button" tabindex="0" aria-label="Close"></span>
+      <span class="dot dot-yellow"></span><span class="dot dot-green"></span>
+      <span class="window-title" id="modalTitle">detail</span>
+      <button class="modal-x" id="modalX" aria-label="Close">×</button>
+    </div>
+    <div class="window-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
