@@ -1061,6 +1061,16 @@ body[data-view="timeline"] .etab-back { display: none; }
   50%      { opacity: .35; transform: scale(.78); box-shadow: 0 0 3px var(--accent); }
 }
 
+/* optional one-line note under a group bar, tying it to the featured card */
+.pg-blurb {
+  margin: 0 0 16px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--fg-faint);
+  border-left: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  padding-left: 12px;
+}
+
 .pgrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));

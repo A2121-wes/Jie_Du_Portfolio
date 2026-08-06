@@ -136,6 +136,19 @@ const SKILLS = [
    `links` is [{ label, href }] and renders only when non-empty — every card
    below ships with none, because no public repo/demo URLs were supplied. Add
    them here and they appear in the card footer; nothing else needs touching. */
+/* The one standout project, rendered above the groups by its own template.
+   It spans FPGA/Hardware *and* Programming, so it belongs to neither group. */
+const FEATURED = {
+  file: "async_lidar.v", lang: "verilog · python", status: "active",
+  spans: ["FPGA / Hardware", "Programming"],
+  title: "Asynchronous LiDAR — Drone Implementation",
+  desc: "Hardware + software system extending a 2025 research paper toward a drone-mounted realization. The laser transmitter and the camera receiver are separated onto two independent drones with no wired or radio link between them — synchronized purely by GPS time. Ground coordinates are recovered via non-linear least squares from the intersecting transmit and receive vectors.",
+  stats: ["1.2mm accuracy", "GPS-synced", "no timing link"],
+  hardware: ["ATmega328P", "Garmin GNSS", "MPU6050 IMU", "520nm laser", "Raspberry Pi 3B", "NovAtel SPAN-IGM", "PPS sync"],
+  software: ["Python", "OpenCV", "NumPy", "ROS2", "Non-linear Least Squares", "Monte Carlo"],
+  links: [{ label: "GitHub", href: "https://github.com/A2121-wes/Asynchronous_Lidar" }]
+};
+
 const PROJECTS = [
   {
     id: "fpga", label: "FPGA", theme: "fpga", note: "// hardware",
@@ -170,12 +183,6 @@ const PROJECTS = [
         links: []
       },
       {
-        file: "lidar_classifier.py", lang: "python", status: "complete",
-        desc: "Post-processing for the NCALM scans: OpenCV spot localization and least-squares coordinate recovery over GNSS/INS-tagged frames.",
-        tags: ["Python", "OpenCV", "LiDAR", "Least squares"],
-        links: []
-      },
-      {
         file: "ncalm_firmware.cpp", lang: "c++", status: "complete",
         desc: "Bare-metal ATmega328P firmware tying together UART GNSS, I²C IMU, SPI storage and GPIO laser control, triggering to microseconds off a GPS 1 PPS edge.",
         tags: ["C++", "ATmega328P", "1 PPS", "UART", "I²C", "SPI"],
@@ -192,13 +199,8 @@ const PROJECTS = [
   {
     id: "current", label: "Current Work", theme: "term", kind: "current",
     note: "// status: active",
+    blurb: "async_lidar.v above is active work too — it grows directly out of the NCALM airborne LiDAR research.",
     items: [
-      {
-        file: "purdue_ece/", lang: "coursework", status: "active",
-        desc: "Working through the Purdue ECE sequence — circuits, digital systems, signals and embedded computing — with hardware and firmware work continuing alongside the degree.",
-        tags: ["Purdue ECE", "Digital systems", "Signals"],
-        links: []
-      },
       {
         file: "comms_25U.sh", lang: "operations", status: "active",
         desc: "Ongoing Signal Support Systems Specialist role in the U.S. Army Reserve: SATCOM, tactical radio and COMSEC, held at 100% system readiness.",
@@ -210,10 +212,11 @@ const PROJECTS = [
   {
     id: "future", label: "Future Work", theme: "lidar", kind: "planned",
     note: "// planned",
+    blurb: "The NCALM winter term is where the async_lidar.v drone implementation continues.",
     items: [
       {
         file: "ncalm_winter.md", lang: "research", status: "planned",
-        desc: "Returning to the National Center for Airborne Laser Mapping for a winter research term — continuing the airborne LiDAR and GNSS/INS work started during the summer REU.",
+        desc: "Returning to the National Center for Airborne Laser Mapping for a winter research term — continuing the airborne LiDAR and GNSS/INS work started during the summer REU, and carrying the asynchronous LiDAR drone implementation forward with it.",
         tags: ["NCALM", "LiDAR", "GNSS/INS", "Scheduled"],
         links: []
       }
@@ -291,6 +294,44 @@ document.getElementById("skillsBody").innerHTML = `
 /* ── Projects page ─────────────────────────────────────────── */
 const statusLabel = { complete: "complete", active: "active", planned: "planned" };
 
+const projLinks = (links) => (links || []).length
+  ? `<span class="plinks">${links.map((l) =>
+      `<a class="plink" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`
+    ).join("")}</span>`
+  : "";
+
+const tagRow = (label, tags) => `
+  <div class="ftags">
+    <span class="ftags-label">${esc(label)}</span>
+    <div class="card-tags">${tags.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>
+  </div>`;
+
+/* The featured card sits above the groups and belongs to none of them, so it
+   gets its own template rather than a flag on the group renderer. */
+document.getElementById("featuredMount").innerHTML = `
+  <article class="fcard" data-theme="lidar" data-status="${esc(FEATURED.status)}">
+    <div class="pcard-bar">
+      <span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span>
+      <span class="pcard-file">${esc(FEATURED.file)}</span>
+      <span class="card-lang">${esc(FEATURED.lang)}</span>
+      <span class="fbadge">★ featured</span>
+    </div>
+    <div class="fcard-body">
+      <div class="fcard-spans">${FEATURED.spans.map((s) => `<span>${esc(s)}</span>`).join("")}</div>
+      <h3 class="fcard-title">${esc(FEATURED.title)}</h3>
+      <p class="fcard-desc">${esc(FEATURED.desc)}</p>
+      <div class="fstats">${FEATURED.stats.map((s) => `<span class="fstat">${esc(s)}</span>`).join("")}</div>
+      ${tagRow("hardware", FEATURED.hardware)}
+      ${tagRow("software", FEATURED.software)}
+      <div class="pcard-foot">
+        <span class="pstatus pstatus-${esc(FEATURED.status)}">
+          <span class="live-dot"></span>${esc(statusLabel[FEATURED.status] || FEATURED.status)} · current work
+        </span>
+        ${projLinks(FEATURED.links)}
+      </div>
+    </div>
+  </article>`;
+
 document.getElementById("projectGroups").innerHTML = PROJECTS.map((g) => {
   // Current Work gets the live blinking dot; everything else gets its comment
   const head = g.kind === "current"
@@ -298,11 +339,7 @@ document.getElementById("projectGroups").innerHTML = PROJECTS.map((g) => {
     : `<span class="pg-note">${esc(g.note || "")}</span>`;
 
   const cards = g.items.map((p) => {
-    const links = (p.links || []).length
-      ? `<span class="plinks">${p.links.map((l) =>
-          `<a class="plink" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`
-        ).join("")}</span>`
-      : "";
+    const links = projLinks(p.links);
     return `
       <article class="pcard" data-status="${esc(p.status)}">
         <div class="pcard-bar">
@@ -331,6 +368,7 @@ document.getElementById("projectGroups").innerHTML = PROJECTS.map((g) => {
         <span class="pg-count">${g.items.length}</span>
         ${head}
       </div>
+      ${g.blurb ? `<p class="pg-blurb">${esc(g.blurb)}</p>` : ""}
       <div class="pgrid">${cards}</div>
     </section>`;
 }).join("");
@@ -339,10 +377,12 @@ document.getElementById("projLegend").innerHTML = [
   ["complete", "finished"], ["active", "in progress"], ["planned", "scheduled"]
 ].map(([s, t]) => `<span><span class="pstatus pstatus-${s}">${s}</span> ${esc(t)}</span>`).join("");
 
-// the `ls -la` line on the timeline's call-to-action, counted from the data
+// the `ls -la` line on the timeline's call-to-action, counted from the data —
+// the groups plus the one featured project, which lives in none of them
+const projectCount = PROJECTS.reduce((n, g) => n + g.items.length, 0) + 1;
 document.getElementById("ctaListing").textContent =
-  PROJECTS.map((g) => `${g.items.length} ${g.id}/`).join("   ") +
-  `   — ${PROJECTS.reduce((n, g) => n + g.items.length, 0)} total`;
+  `1 featured/   ` + PROJECTS.map((g) => `${g.items.length} ${g.id}/`).join("   ") +
+  `   — ${projectCount} total`;
 
 /* ── View router ───────────────────────────────────────────────
    Timeline and projects are two .view siblings crossfaded by body[data-view];
@@ -369,7 +409,7 @@ function applyView(view) {
   if (onProjects) {
     projectsScroll.scrollTop = 0;
     sbSection.textContent = "projects/";
-    sbProgress.textContent = PROJECTS.reduce((n, g) => n + g.items.length, 0) + " items";
+    sbProgress.textContent = projectCount + " items";
     // the page keeps a background: reuse the timeline's scene engine
     setScene("projects", 0.76);
     tabTimeline.focus({ preventScroll: true });
@@ -381,6 +421,10 @@ function applyView(view) {
     tabProjects.focus({ preventScroll: true });
   }
 }
+
+// On "auto" the browser restores a scroll offset *after* applyView() runs,
+// which drops you halfway down whichever view you reloaded into.
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
 const viewFromHash = () => (location.hash === "#projects" ? "projects" : "timeline");
 const goProjects = () => { location.hash = "projects"; };
@@ -581,6 +625,9 @@ document.querySelectorAll(".entry").forEach((el) => revealIO.observe(el));
 let currentSection = null;
 
 function updateActive() {
+  // the status bar and the scene canvas are shared with the projects view —
+  // never let a timeline scroll stamp its state over the projects page
+  if (currentView === "projects") return;
   const mid = scroller.scrollTop + scroller.clientHeight / 2;
   let best = null;
   let bestDist = Infinity;
@@ -1745,15 +1792,23 @@ document.addEventListener("visibilitychange", () => {
 sizeScene();
 
 /* ── Scroll loop ───────────────────────────────────────────── */
+// shared by the scroll handler and by applyView() on the way back from the
+// projects page, which has to re-derive the reading it overwrote
+function updateProgress() {
+  const total = track.scrollHeight - scroller.clientHeight;
+  sbProgress.textContent = Math.round((total > 0 ? scroller.scrollTop / total : 1) * 100) + "%";
+}
+
 let ticking = false;
 scroller.addEventListener("scroll", () => {
-  if (ticking) return;
+  // same reason as updateActive(): the status bar belongs to the projects
+  // page while it is up, and a stray timeline scroll must not touch it
+  if (currentView === "projects" || ticking) return;
   ticking = true;
   requestAnimationFrame(() => {
     drawSpine();
     updateActive();
-    const total = track.scrollHeight - scroller.clientHeight;
-    sbProgress.textContent = Math.round((total > 0 ? scroller.scrollTop / total : 1) * 100) + "%";
+    updateProgress();
     ticking = false;
   });
 }, { passive: true });
@@ -1766,3 +1821,9 @@ window.addEventListener("resize", () => {
 });
 window.addEventListener("load", buildSpine);
 buildSpine();
+
+/* Honour the hash on first load, not just on hashchange — otherwise
+   /#projects deep-links (and a reload while on the projects page) land on the
+   timeline. Deliberately last in the file: applyView("timeline") runs
+   updateActive(), which needs the spine and scene state built above. */
+applyView(viewFromHash());

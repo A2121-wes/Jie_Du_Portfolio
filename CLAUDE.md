@@ -26,7 +26,6 @@ inline `data:` SVG with `feTurbulence`, the favicon is an inline SVG emoji.
 | `index.html` | Page skeleton only — boot screen, empty mount points, fixed chrome, modal, hover widget |
 | `styles.css` | All styling; CSS custom properties at `:root` are the theme |
 | `script.js` | Content data + theme registry + every behavior (render, boot, spine, snap, hover, modal) |
-| `Resume/` | Source documents the content came from. Not used at runtime. |
 
 **All resume/profile content lives in `script.js`, not in `index.html`.**
 `index.html` contains no timeline copy at all — the entry sections, the skills body, the
@@ -213,8 +212,10 @@ the status bar and the `ls -la` line on the call-to-action pane come from `proje
 
 ### Source-of-truth notes for the content
 
-Content came from two documents the user supplied: `Jie_Du_Resume.pdf` and a LinkedIn
-`Profile (3).pdf` export. Where they disagreed, **LinkedIn's dates were used**:
+Content came from two documents the user supplied — a résumé PDF and a LinkedIn profile
+export. **Those source files have since been deleted from the repo** (they were never used at
+runtime); `script.js` is now the only record. Where the two disagreed, **LinkedIn's dates were
+used**:
 
 - NCALM / University of Houston — resume said "May 2026 – Present", LinkedIn said
   "May 2026 – August 2026 (4 months)". Site shows `May 2026 – Aug 2026` and labels the role
@@ -300,7 +301,7 @@ Roughly in file order:
    been killing all scrolling and clicking. Timeline then rebuilt as the current
    zig-zag: big alternating cards, centred fiber-optic spine with travelling light packets,
    ring nodes and card→node connectors.
-6. Volunteering entry added from `Resume/`, and every pane given its own theme — accent,
+6. Volunteering entry added from the source documents, and every pane given its own theme — accent,
    background texture and one signature animated effect each.
 7. Those CSS pane effects replaced by the canvas scene engine: one fixed full-viewport canvas
    painting a distinct immersive environment per section, crossfading with the spine accent.
